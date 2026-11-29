@@ -406,7 +406,7 @@ button,.btn,select{touch-action:manipulation}
 .kfade.b{bottom:0;background:linear-gradient(rgba(var(--fbg,10,13,12),0),rgba(var(--fbg,10,13,12),.92) 78px,rgba(var(--fbg,10,13,12),.92))}
 #kp.q-baja .kfade{display:none}
 #kpi{padding:50cqh 3cqw;display:flex;flex-direction:column}
-.kl{--BlurAmount:0px;display:flex;flex-wrap:wrap;justify-content:var(--kja,flex-start);text-align:var(--kta,start);font:var(--kfw,700) var(--DefaultLyricsSize)/var(--kfl,1.1818) var(--kff,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif);margin:calc(1cqw*var(--kfl,1.1818)/1.1818) 0;padding-right:5cqw;padding-left:var(--kpl,0);opacity:var(--vn);scale:var(--ls);transform-origin:var(--kto,left center);cursor:pointer;transition:scale .2s cubic-bezier(.37,0,.63,1),opacity .2s cubic-bezier(.37,0,.63,1)}
+.kl{contain:layout style;--BlurAmount:0px;display:flex;flex-wrap:wrap;justify-content:var(--kja,flex-start);text-align:var(--kta,start);font:var(--kfw,700) var(--DefaultLyricsSize)/var(--kfl,1.1818) var(--kff,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif);margin:calc(1cqw*var(--kfl,1.1818)/1.1818) 0;padding-right:5cqw;padding-left:var(--kpl,0);opacity:var(--vn);scale:var(--ls);transform-origin:var(--kto,left center);cursor:pointer;transition:scale .2s cubic-bezier(.37,0,.63,1),opacity .2s cubic-bezier(.37,0,.63,1)}
 #kpi.dual .kl{padding-right:25cqw}
 #kpi.dual .kl.v2{padding-right:0;padding-left:25cqw}
 .kl.v2{justify-content:flex-end;text-align:end;transform-origin:right center}
@@ -414,7 +414,8 @@ button,.btn,select{touch-action:manipulation}
 .kl.past{opacity:var(--vs)}
 .kl:hover{opacity:1;--BlurAmount:0px!important}
 .kl.bg{font-size:calc(var(--DefaultLyricsSize)*.75);font-weight:calc(var(--kfw,700) - 100);margin:-1cqw 0 1cqw;--ga:.6;--gae:.3}
-.kw,.kx{--gp:-20%;display:inline-block;position:relative;padding:.14em .08em .26em;margin:-.14em -.08em -.26em;scale:.95;transform:translate3d(0,.01em,0);transform-origin:center center;background-image:linear-gradient(90deg,rgba(255,255,255,var(--ga)) var(--gp),rgba(255,255,255,var(--gae)) calc(var(--gp) + 20%));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+@property --gp{syntax:'<percentage>';inherits:false;initial-value:-20%}
+.kw,.kx{--gp:-20%;display:inline-block;position:relative;padding:.14em .08em .26em;margin:-.14em -.08em -.26em;scale:.95;transform:translate(0,.01em);transform-origin:center center;background-image:linear-gradient(90deg,rgba(255,255,255,var(--ga)) var(--gp),rgba(255,255,255,var(--gae)) calc(var(--gp) + 20%));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 /* sin cursor de texto al hacer clic (Chrome lo muestra si está activada la «navegación con cursor», tecla F7) */
 html{caret-color:transparent}input,textarea,select,[contenteditable=true]{caret-color:auto}
 #kp,#rmt{-webkit-user-select:none;user-select:none}#kp input,#kp textarea,#rmt input,#rmt textarea{-webkit-user-select:text;user-select:text}
@@ -424,7 +425,7 @@ html{caret-color:transparent}input,textarea,select,[contenteditable=true]{caret-
 .kw:not(.pow):not(.lastw)::after{content:"";margin-right:.32ch}
 .kw.pow{transform-origin:right center}
 .kw.lg{display:inline-flex;scale:1;transform:none;background-image:none}
-.kx{transform:translate3d(0,.02em,0)}
+.kx{transform:translate(0,.02em)}
 .kl:not(.now) .kw,.kl:not(.now) .kx{background-image:none;text-shadow:0 0 var(--BlurAmount) rgba(255,255,255,var(--gae))}
 .kl.past .kw,.kl.past .kx{--gp:100%;scale:1;transform:none;text-shadow:0 0 var(--BlurAmount) rgba(255,255,255,var(--ga))}
 #kp.simple .kw,#kp.simple .kx,#kp.q-baja .kw,#kp.q-baja .kx{scale:1;transform:none}
@@ -659,7 +660,7 @@ main details.tp>summary{font-weight:700;margin-bottom:6px}
       <label class="mu"><input id="auseg" type="checkbox"> Usar tiempos por frase (más estables que por palabra)</label>
     </div>
   </details>
-  <div class="row"><button id="aurun" class="pri">Sincronizar automáticamente</button><button id="aucan" hidden>Cancelar</button><button id="aurepdl" hidden title="Baja un archivo de texto con todo lo que hizo la sincronización: ajustes, qué oyó el modelo, qué palabras quedaron dudosas y los avisos. Sirve para pasarlo y revisar los errores.">Descargar resumen</button><button id="ausl" hidden title="Reproduce la voz aislada para comprobar qué tan bien quedó">Oír la voz separada</button><button id="aukar" hidden title="Cambia el reproductor principal (y la vista previa) a la música sola, sin la voz, para cantar encima">Karaoke (solo la música)</button><button id="auvv" hidden title="Cambia el reproductor principal (y la vista previa) a la voz sola">Escuchar solo la voz</button><button id="aukd" hidden title="Descarga la música sin voz como archivo WAV">Descargar karaoke</button><button id="auvd" hidden title="Descarga la voz sola como archivo WAV">Descargar voz sola</button><span id="aust" class="mu"></span></div>
+  <div class="row"><button id="aurun" class="pri">Sincronizar automáticamente</button><button id="aucan" hidden>Cancelar</button><button id="aurepdl" hidden title="Baja un archivo de texto con todo lo que hizo la sincronización: ajustes, qué oyó el modelo, qué palabras quedaron dudosas y los avisos. Sirve para pasarlo y revisar los errores.">Descargar resumen</button><button id="ausl" hidden title="Reproduce la voz aislada para comprobar qué tan bien quedó">Oír la voz separada</button><button id="aukar" hidden title="Cambia el reproductor principal (y la vista previa) a la música sola, sin la voz, para cantar encima">Karaoke (solo la música)</button><button id="auvv" hidden title="Cambia el reproductor principal (y la vista previa) a la voz sola">Escuchar solo la voz</button><button id="aukd" hidden title="Descarga la música sin voz como archivo WAV">Descargar karaoke</button><button id="auvd" hidden title="Descarga la voz sola como archivo WAV">Descargar voz sola</button><button id="auexp" title="Guarda la voz y la música separadas en un archivo (.lsep) para pasarlo a otro dispositivo (celular, tablet) sin tener que separar de nuevo">Exportar separación</button><label class="btn" title="Carga la separación hecha en otro dispositivo (archivo .lsep) para este proyecto">Importar separación<input id="auimp" type="file" hidden></label><span id="aust" class="mu"></span></div>
   <div id="aubar" hidden><i id="aubi"></i></div>
   <audio id="ausa" controls hidden style="width:100%;margin-top:10px"></audio>
 </details>
@@ -1741,7 +1742,7 @@ const $=id=>document.getElementById(id),a=$('a');
 let L=[],P={l:0,w:0},sync=false,chips=[],lastOn=[],audioName='';
 const CAP=1.2,auto=()=>$('auto').checked,noEnd=()=>auto()||holdMode,nTok=l=>L[l].w.length+(noEnd()?0:1);
 const key=l=>l.w.map((x,i)=>(i?(x.j?'|':' '):'')+x.t).join(''),kt=l=>l.bg?'('+key(l)+')':key(l);
-const APP_VERSION='3.74',PK='lyricsync_projects';
+const APP_VERSION='3.75',PK='lyricsync_projects';
 let PR={cur:null,list:{}},lastSer='';
 let LS_BLOCKED=false;
 const savePR=()=>{if(LS_BLOCKED)return false;try{localStorage.setItem(PK,JSON.stringify(PR));return true}catch(e){return false}};
@@ -2856,6 +2857,48 @@ async function downloadStem(kind){
   x.href=u;x.download=base;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   note('Descargado: '+base);
 }
+
+/* ===== Pasar la separación a otro dispositivo (archivo .lsep) ===== */
+async function stemsExport(){
+  const id=PR.cur;if(!id||!audioBlob){note('Abrí un proyecto con audio.');return}
+  const sig=(audioName||'')+'|'+audioBlob.size+'|kimv2';
+  let st=instMem&&instMem.id===id&&instMem.sig===sig?instMem:null;
+  if(!st){try{const c=await adbGet('inst:'+id);if(c&&c.sig===sig&&c.l)st=c}catch(e){}}
+  if(!st){note('Este proyecto todavía no tiene la voz separada: primero separala (activá «Separar la voz» y sincronizá).');return}
+  let voc=null;if(vocalsMem&&vocalsMem.id===id&&vocalsMem.sig===sig)voc=vocalsMem.data;else{try{const c=await adbGet('vocals:'+id);if(c&&c.sig===sig&&c.data)voc=c.data}catch(e){}}
+  const n=st.l.length,hv=!!(st.vl&&st.vr),hd={v:1,sig,name:audioName||'',audioSize:audioBlob.size,n,hasVoc:hv,vn:voc?voc.length:0,song:(PR.list[id]&&PR.list[id].name)||''};
+  let hj=JSON.stringify(hd).replace(/[\u0080-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));while((hj.length+8)%4)hj+=' ';
+  const hb=new TextEncoder().encode(hj);
+  const hdr=new Uint8Array(8+hb.length);hdr.set([76,83,69,80]);new DataView(hdr.buffer).setUint32(4,hb.length,true);hdr.set(hb,8);
+  const pad=a=>a.byteLength%4?new Uint8Array(4-a.byteLength%4):null;
+  const parts=[hdr];[st.l,st.r].concat(hv?[st.vl,st.vr]:[]).concat(voc?[voc]:[]).forEach(a=>{parts.push(a);const q=pad(a);if(q)parts.push(q)});
+  const blob=new Blob(parts,{type:'application/octet-stream'}),nm=((PR.list[id]&&PR.list[id].name)||audioName||'cancion').replace(/[\\/:*?"<>|]+/g,' ').trim()+' (separacion).lsep',u=URL.createObjectURL(blob),x=document.createElement('a');
+  x.href=u;x.download=nm;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+  note('Separación guardada: '+nm+' ('+(blob.size/1048576).toFixed(0)+' MB). Pasala al otro dispositivo y usá «Importar separación» en el mismo proyecto.');
+}
+async function stemsImport(f){
+  const id=PR.cur;if(!id||!audioBlob){note('Primero abrí el proyecto (con su audio) al que querés ponerle la separación.');return}
+  try{
+    const buf=await f.arrayBuffer(),dv=new DataView(buf);
+    if(buf.byteLength<12||dv.getUint32(0,false)!==0x4c534550)throw new Error('no es un archivo de separación de Lyric Sync (.lsep)');
+    const hl=dv.getUint32(4,true),hd=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));
+    if(!hd||hd.v!==1||!hd.n)throw new Error('versión de archivo no reconocida');
+    const sig=(audioName||'')+'|'+audioBlob.size+'|kimv2';
+    if(hd.audioSize!==audioBlob.size&&!confirm('Esta separación parece hecha con otro audio (el tamaño no coincide).\n¿Usarla igual en «'+((PR.list[id]&&PR.list[id].name)||'este proyecto')+'»?'))return;
+    let off=8+hl;const take=(Ctor,len)=>{const bytes=len*Ctor.BYTES_PER_ELEMENT,a=new Ctor(buf.slice(off,off+bytes));off+=bytes+(bytes%4?4-bytes%4:0);return a};
+    const l=take(Int16Array,hd.n),r=take(Int16Array,hd.n);let vl=null,vr=null,voc=null;
+    if(hd.hasVoc){vl=take(Int16Array,hd.n);vr=take(Int16Array,hd.n)}
+    if(hd.vn)voc=take(Float32Array,hd.vn);
+    if(off>buf.byteLength+3)throw new Error('el archivo está incompleto');
+    instMem={id,sig,l,r,vl,vr};await adbSet('inst:'+id,{sig,l,r,vl,vr});
+    if(voc){vocalsMem={id,sig,data:voc};await adbSet('vocals:'+id,{sig,data:voc})}
+    markStems(id,!!vl);if(PR.list[id]){PR.list[id].vsv=true;savePR()}
+    $('ausl').hidden=$('aukar').hidden=$('auvv').hidden=$('aukd').hidden=$('auvd').hidden=false;
+    note('Separación importada: ahora podés usar «Karaoke (solo la música)'+(vl?'» y «Escuchar solo la voz':'')+'».');
+  }catch(e){alert('No pude importar la separación: '+e.message)}
+}
+$('auexp').onclick=stemsExport;
+$('auimp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)stemsImport(f)};
 $('aukd').onclick=()=>downloadStem('karaoke');
 $('auvd').onclick=()=>downloadStem('voz');
 function wav16(a,sr){
@@ -3148,7 +3191,7 @@ function kpLetters(w,t,dt,jump){
     gp=ls==='n'?-20:ls==='s'?100:-20+120*Math.sin(ap*Math.PI/2);
     l.sc.g=gs;l.sy.g=gy;l.sg.g=gg;if(jump){l.sc.snap();l.sy.snap();l.sg.snap()}
     const g=l.sg.step(dt);
-    setC(l,l.el,'--gp',gp.toFixed(1)+'%');setC(l,l.el,'scale',l.sc.step(dt).toFixed(3));setC(l,l.el,'transform','translate3d(0,'+(l.sy.step(dt)*2).toFixed(3)+'em,0)');
+    setC(l,l.el,'--gp',gp.toFixed(1)+'%');setC(l,l.el,'scale',l.sc.step(dt).toFixed(3));setC(l,l.el,'transform','translate(0,'+(l.sy.step(dt)*2).toFixed(3)+'em)');
     setC(l,l.el,'textShadow',glowCss(4+12*g,g*1.85));
   });
 }
@@ -3163,7 +3206,7 @@ function kpWords(q,t,dt,jump){
     w.sc.g=fSC(p);w.sy.g=fSY(p);w.sg.g=fSG(p);
     if(jump){w.sc.snap();w.sy.snap();w.sg.snap()}
     const g=w.sg.step(dt);
-    setC(w,w.el,'scale',w.sc.step(dt).toFixed(3));setC(w,w.el,'transform','translate3d(0,'+w.sy.step(dt).toFixed(3)+'em,0)');
+    setC(w,w.el,'scale',w.sc.step(dt).toFixed(3));setC(w,w.el,'transform','translate(0,'+w.sy.step(dt).toFixed(3)+'em)');
     if(glow)setC(w,w.el,'textShadow',glowCss(4+2*g,g*.35));
   });
 }
@@ -3173,7 +3216,7 @@ function kpDots(q,t,dt,jump){
     const p=c01((t-(q.s0+g3*k))/Math.max(.001,g3));
     d.sc.g=fDS(p);d.sy.g=fDY(p);d.so.g=fDO(p);
     if(jump){d.sc.snap();d.sy.snap();d.so.snap()}
-    const s=d.el.style;s.scale=d.sc.step(dt).toFixed(4);s.transform='translate3d(0,'+d.sy.step(dt).toFixed(4)+'em,0)';s.opacity=d.so.step(dt).toFixed(3);
+    const s=d.el.style;s.scale=d.sc.step(dt).toFixed(4);s.transform='translate(0,'+d.sy.step(dt).toFixed(4)+'em)';s.opacity=d.so.step(dt).toFixed(3);
   });
 }
 function kpBlur(f){
@@ -3216,15 +3259,18 @@ function kpTick(){
   if(focus!==kp.focus||kp.reblur){kp.focus=focus;kp.reblur=false;kpBlur(focus)}
   if(focus>=0&&now>kp.hold){
     const box=$('kpl'),fq=kp.lines[focus],target=fq.top+(fq.h||0)/2-kp.chH/2,d=target-box.scrollTop;
-    box.scrollTop=Math.abs(d)<.5?target:box.scrollTop+d*Math.min(1,dt*6);
+    const nt=Math.abs(d)<.5?target:box.scrollTop+d*Math.min(1,dt*6);if(Math.abs(nt-box.scrollTop)>.001)box.scrollTop=nt;
   }
   kpFps(now);
   if(kj.on)kjCheckEnd();
   kpChord(kpT());
   const dur=kp.virt?kp.vdur:a.duration;
-  $('kpgi').style.width=dur?(c01(t/dur)*100)+'%':'0';
+  const U=kp.u||(kp.u={}),pc=dur?(c01(t/dur)*100).toFixed(2)+'%':'0';
+  if(U.pc!==pc){U.pc=pc;$('kpgi').style.width=pc}
   if($('kp').classList.contains('cov')){const fm=v=>{v=Math.max(0,v|0);return(v/60|0)+':'+('0'+v%60).slice(-2)},a1=fm(t),a2=dur&&isFinite(dur)?fm(dur):'0:00';
-    $('kcbi').style.width=dur?(c01(t/dur)*100)+'%':'0';if($('kcb1').textContent!==a1)$('kcb1').textContent=a1;if($('kcb2').textContent!==a2)$('kcb2').textContent=a2}$('kpm').textContent=F(t);$('kpp').textContent=$('kpcb').textContent=kpPaused()?'▶':'⏸';
+    if(U.cb!==pc){U.cb=pc;$('kcbi').style.width=pc}if(U.a1!==a1){U.a1=a1;$('kcb1').textContent=a1}if(U.a2!==a2){U.a2=a2;$('kcb2').textContent=a2}}
+  const tm_=F(t);if(U.tm!==tm_){U.tm=tm_;$('kpm').textContent=tm_}
+  const pl=kpPaused()?'▶':'⏸';if(U.pl!==pl){U.pl=pl;$('kpp').textContent=$('kpcb').textContent=pl}
 }
 function kpClose(){if(kj.on){kjExit();return}kp.vplay=false;kpImm(false);kpRestoreRate();$('kthm').hidden=true;$('kp').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 function kpStart(){
