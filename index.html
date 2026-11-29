@@ -1741,7 +1741,7 @@ const $=id=>document.getElementById(id),a=$('a');
 let L=[],P={l:0,w:0},sync=false,chips=[],lastOn=[],audioName='';
 const CAP=1.2,auto=()=>$('auto').checked,noEnd=()=>auto()||holdMode,nTok=l=>L[l].w.length+(noEnd()?0:1);
 const key=l=>l.w.map((x,i)=>(i?(x.j?'|':' '):'')+x.t).join(''),kt=l=>l.bg?'('+key(l)+')':key(l);
-const APP_VERSION='3.72',PK='lyricsync_projects';
+const APP_VERSION='3.73',PK='lyricsync_projects';
 let PR={cur:null,list:{}},lastSer='';
 let LS_BLOCKED=false;
 const savePR=()=>{if(LS_BLOCKED)return false;try{localStorage.setItem(PK,JSON.stringify(PR));return true}catch(e){return false}};
@@ -2650,7 +2650,9 @@ self.onmessage=async e=>{
       ort=self.ort;ort.env.wasm.wasmPaths=m.ortBase;ort.env.wasm.numThreads=1;
     }
     post({type:'status',msg:'Preparando el modelo de separación…'});
-    const sess=await ort.InferenceSession.create(new Uint8Array(m.model),{executionProviders:m.device==='webgpu'?['webgpu','wasm']:['wasm']});
+    const so={executionProviders:m.device==='webgpu'?['webgpu','wasm']:['wasm']};if(m.low){so.graphOptimizationLevel='basic';so.enableCpuMemArena=false;so.enableMemPattern=false}
+    const mb=new Uint8Array(m.model);m.model=null;
+    const sess=await ort.InferenceSession.create(mb,so);
     const inName=sess.inputNames[0],outName=sess.outputNames[0];
     const run=async inp=>{const r=await sess.run({[inName]:new ort.Tensor('float32',inp,[1,4,3072,256])});const o=r[outName];return o.data instanceof Float32Array?o.data:await o.getData()};
     const lr=await mdxDemix([m.l,m.r],run,{},(d,t)=>post({type:'prog',done:d,total:t}));
@@ -2722,11 +2724,11 @@ async function sepWorkerRun(model,device,l,r){
     };
     w.onerror=ev=>rej(new Error('falló el proceso de separación'+(ev.message?' ('+ev.message+')':'')));
     $('aubi').classList.add('ind');auT0b=Date.now();
-    w.postMessage({cmd:'sep',model,device,ortSrc:ortL.src,ortFile:(device==='webgpu'?'ort.webgpu.min.js':'ort.min.js'),ortBase:ortL.base,l,r},[l.buffer,r.buffer,model]);
+    w.postMessage({cmd:'sep',model,device,ortSrc:ortL.src,ortFile:(device==='webgpu'?'ort.webgpu.min.js':'ort.min.js'),ortBase:ortL.base,low:!!(navigator.deviceMemory&&navigator.deviceMemory<=4)||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),l,r},[l.buffer,r.buffer,model]);
   });
 }
 async function sepRun(){
-  if(navigator.deviceMemory&&navigator.deviceMemory<=4&&!sepWarned){sepWarned=true;if(!confirm('Este dispositivo informa poca memoria ('+navigator.deviceMemory+' GB o menos). La separación de voz usa un modelo muy pesado (más de 600 MB) y puede fallar o quedarse muy lenta. Se recomienda hacerla en una computadora. ¿Probar igual?'))throw new Error('cancelado')}
+  if(navigator.deviceMemory&&navigator.deviceMemory<=4&&!sepWarned){sepWarned=true;if(!confirm('Este dispositivo informa poca memoria ('+navigator.deviceMemory+' GB o menos). La separación de voz hace mucho cálculo y puede fallar o ser muy lenta en celulares y tablets. Se recomienda hacerla en una computadora. ¿Probar igual?'))throw new Error('cancelado')}
   let wl=null;try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}
   try{return await sepRun0()}finally{try{wl&&wl.release()}catch(e){}}
 }
@@ -2745,7 +2747,7 @@ async function sepRun0(){
       const out16=await to16k(mono,44100);sepInfo.dev=d;return out16;
     }catch(e){
       if(auCancel||e.message==='cancelado')throw e;
-      if(/allocate|memory|out of memory|buffer of size/i.test(e.message))e=new Error('este dispositivo no tiene memoria suficiente para el modelo de separación (necesita más de 1 GB libre). Separá la voz desde una computadora: '+e.message);
+      if(/allocate|memory|out of memory|buffer of size/i.test(e.message))e=new Error('este dispositivo se quedó sin memoria al cargar el modelo de separación (pesa unos 67 MB pero necesita bastante memoria libre para funcionar). Cerrá otras pestañas y apps y probá de nuevo, o separá la voz desde una computadora: '+e.message);
       lastErr=e;sepInfo.tries.push(d+': '+e.message);if(d==='webgpu'){auBase='La placa de video falló al separar la voz ('+e.message+'); pruebo con el procesador…';$('aust').textContent=auBase}
     }
   }
