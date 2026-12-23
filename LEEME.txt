@@ -1,0 +1,193 @@
+Lyric Sync v3.77
+===========================================
+
+Novedad v3.77: MODO JUEGO (Exportar y herramientas > Modo juego)
+ - La app del anfitrión (conectada a la tele por HDMI) reproduce la canción solo en karaoke (sin voz original) y muestra solo el título.
+ - Los celulares entran escaneando el QR o con el enlace. Cada tanto, de sorpresa, a uno le aparece una parte de la letra con cuenta regresiva.
+ - Hace falta una canción con letra con tiempos y la voz separada de la música.
+ - La conexión usa el relevo ntfy.sh (necesita internet en los dos lados).
+
+Esta carpeta tiene la app (index.html) y lo necesario para instalarla:
+manifest.webmanifest, sw.js e iconos. Los navegadores solo dejan instalar
+una app cuando se abre desde una direccion web, no con doble clic.
+(Si solo queres usarla, el archivo lyric-sync.html sigue funcionando con doble clic.)
+
+OPCION A: en tu computadora (necesita Python instalado: python.org)
+  Windows: doble clic en  iniciar-windows.bat
+  Mac:     doble clic en  iniciar-mac.command
+           (la primera vez: clic derecho > Abrir; si no abre, en Terminal: chmod +x iniciar-mac.command)
+  Se abre http://127.0.0.1:8080/ en tu navegador. Deja la ventana negra abierta mientras la uses.
+
+OPCION B: en internet, gratis (GitHub Pages), sin dejar ventanas abiertas
+  1. Crea una cuenta en github.com y un repositorio publico nuevo.
+  2. Subi los archivos de esta carpeta (index.html, manifest.webmanifest, sw.js y los dos .png).
+  3. En Settings > Pages elegi la rama principal y guarda.
+  4. Abri la direccion que te da (https://TU-USUARIO.github.io/NOMBRE/).
+  Tus letras y proyectos se guardan solo en tu navegador, no en internet.
+
+INSTALAR
+  Con la app abierta desde la opcion A o B, aparece el boton "Instalar como app"
+  dentro de la seccion Proyectos (o el icono de instalar en la barra de direcciones
+  de Chrome o Edge). Despues se abre como un programa con su icono.
+
+COMO ACTUALIZAR
+  Reemplaza los archivos de esta carpeta por los nuevos (todos, con los mismos nombres)
+  y recarga con Ctrl+Shift+R. La version aparece al lado del titulo dentro de la app
+  (por ejemplo "v2.0"). Si usas GitHub Pages, sube los archivos nuevos al repositorio.
+  ANTES de actualizar o de borrar datos del navegador, usa "Exportar respaldo" (seccion
+  Proyectos, o en la pantalla de inicio). Es un solo archivo .json con todos tus proyectos;
+  se recupera con "Importar respaldo", incluso en otro navegador o en el celular.
+
+SINCRONIZACION AUTOMATICA (beta)
+  Con la letra pegada y el audio cargado, la seccion "Sincronizacion automatica" escucha la
+  cancion en el navegador (Whisper) y propone el tiempo de cada palabra. La PRIMERA vez
+  descarga el modelo (200 a 600 MB) y necesita internet; despues queda guardado y no hace
+  falta conexion. Es un borrador: las palabras que no reconocio se marcan con borde amarillo
+  discontinuo para que las revises. Ctrl+Z lo deshace de una vez.
+  Modelos: Turbo (~1,5 GB) es el que mejor reconoce el canto, pero necesita un navegador con
+  WebGPU (Chrome o Edge actualizados) y una placa de video; Small (~600 MB) y Base (~200 MB)
+  funcionan en cualquier computadora pero reconocen bastante peor. Si el resultado es flojo,
+  probar las opciones avanzadas de a una.
+  Modo preciso: escucha la cancion 3 veces con ajustes distintos y combina las pasadas
+  (mediana por palabra). Tarda unas 3 veces mas, rescata palabras que una pasada no oyo y marca
+  con borde rojo discontinuo las dudosas (donde las pasadas no coinciden) para revisarlas primero.
+
+IMPORTANTE
+  - Los proyectos se guardan por direccion: lo que guardaste abriendo el archivo con
+    doble clic NO aparece en la version instalada (y viceversa). Para pasar una letra,
+    exporta el .ttml o el .lrc e importalo.
+  - El audio que cargues queda guardado dentro de cada proyecto (en el navegador) y se carga
+    solo al abrir el proyecto. El respaldo (.json) NO incluye los audios: si cambias de
+    navegador o de computadora, hay que volver a cargarlos.
+
+NOVEDAD v3.0 - SEPARAR LA VOZ ANTES DE ANALIZAR
+------------------------------------------------
+En la sincronizacion automatica hay una casilla "Separar la voz de los
+instrumentos". Aisla la voz y Whisper analiza solo eso.
+- La primera vez descarga el modelo (unos 33 MB) y una libreria; hace falta internet.
+- Despues queda guardado en el navegador y la voz separada queda guardada por proyecto.
+- Con placa de video compatible es rapido; solo con procesador puede tardar varios minutos.
+- Si algo falla, la app avisa y analiza con el audio original.
+- "Oir la voz separada" permite escuchar el resultado.
+Para actualizar: reemplaza los archivos, recarga con Ctrl+Shift+R y haz antes una copia de respaldo.
+
+NOVEDAD v3.5 - REPASAR LOS AVISOS DE ERROR
+------------------------------------------
+Casilla "Repasar los avisos de error" en la sincronizacion automatica. Al terminar el
+emparejamiento, la app junta las palabras estimadas, dudosas o reconocidas distinto de tu letra,
+mas los avisos del programa (se pisan, duraciones raras), y vuelve a escuchar solo esos tramos.
+Solo acepta un cambio si no empeora los avisos. Tarda un poco mas; con "No tocar las palabras que
+ya tienen tiempo" no cambia lo que marcaste a mano.
+
+NOVEDAD v3.7 - RESUMEN DESCARGABLE
+----------------------------------
+Al terminar una sincronizacion automatica aparece el boton "Descargar resumen": baja un .txt con los
+ajustes, lo que oyo el modelo, el estado de cada palabra, los avisos y el repaso. Sirve para
+pasarlo y revisar los errores. Incluye tu letra y el nombre del archivo de audio; no incluye el audio.
+
+NOVEDAD v3.9 - ARREGLOS DEL MODO PRECISO Y DEL AJUSTE
+-----------------------------------------------------
+- Whisper a veces devuelve varias palabras con el mismo segundo (tiempos "colapsados"). Ahora se descartan
+  antes de emparejar y el resumen cuenta cuantas fueron.
+- Al combinar pasadas manda la mayoria: un valor suelto ya no arrastra a las demas palabras.
+- El ajuste a golpes de voz no deja palabras pegadas (menos de 50 ms) ni lineas que se pisan.
+- El repaso de avisos repite un tramo con mas margen si la escucha sale colapsada y parte los grupos largos.
+
+v3.10: separa cada frase de la siguiente donde la voz aislada se calla (arregla la primera palabra pegada al final de la frase anterior). Funciona mejor con la separación de voz activada. Aparece en el resumen descargable ("FRONTERAS ENTRE FRASES").
+v3.11: la separación entre frases busca silencios más cortos (0,08 s) y más desplazados; las palabras estimadas que quedaban a menos de 30 ms de la siguiente («es,», «vos») se corren hacia atrás.
+v3.12: botón "Karaoke (solo la música)": la separación guarda también el instrumental (canción menos voz) y el botón cambia el reproductor y la vista previa a la música sola.
+v3.13: cada proyecto tiene su propia voz separada (al cambiar de proyecto se limpia el reproductor); la voz separada se escucha en 44,1 kHz estéreo en lugar de 16 kHz mono.
+v3.14: modo celular: diseño adaptado a pantallas angostas, sin desbordes, botones más grandes y, con Sincronizar encendido, una barra fija abajo con -3 s, play/pausa, Marcar palabra y quitar marca.
+v3.15: se puede descargar el karaoke (música sola) y la voz sola en WAV; la vista previa tiene un selector de audio (Canción / Solo voz / Solo música); la barra de la vista previa ya cabe en celular.
+v3.16: Reproductor karaoke: botón en Proyectos que abre un reproductor (solo vista previa) con tus proyectos que tengan audio y letra con tiempos; elige uno al azar, pasa solo a la siguiente, permite elegir canción y cambiar entre canción / solo voz / solo música. Al salir vuelve a Proyectos.
+v3.17: las listas desplegables de la vista previa ya no salen en blanco; la barra verde de la vista previa se puede arrastrar (con el mouse o el dedo).
+v3.18: la vista previa normal tiene un botón "Reproductor" que activa el modo karaoke (elegir otras canciones, pasar solas) sin salir del proyecto; el paso automático a la siguiente canción ahora también se detecta por el tiempo, no solo por el evento de fin.
+v3.19: botón "Fondo" en la vista previa con 10 temas de color para el fondo borroso (se recuerda el elegido); los controles del reproductor solo se ven en modo reproductor.
+v3.20: en la vista previa, las letras con partes que sobresalen (colas de la y/g/p, tildes en mayúsculas) ya no se cortan en la línea que suena.
+v3.21: selector de velocidad en la vista previa (0,5x a 2x, sin cambiar el tono); el avance de la separación/descarga tiene su propio espacio de ancho fijo y ya no mueve los demás controles.
+v3.22: sección "Acordes (beta)": detecta los acordes de la canción analizando el audio (usa la música separada si está guardada), los lista, permite notación americana/latina y transponer, los muestra en la vista previa (acorde actual y siguiente) y baja la letra con acordes (.txt).
+v3.23: acordes de guitarra: diagramas de las formas (abiertas y con cejilla), capo con sugerencia automática del traste más cómodo, formas en el .txt y diagrama del acorde actual en la vista previa.
+
+v3.24: los acordes ahora distinguen sostenidos/bemoles (automático o a elección), mayores, menores, séptimas, maj7, m7, sus, dim, aug, 6 y 9, con su forma de guitarra.
+
+v3.25: la vista previa ya no recuerda la velocidad (al salir vuelve a la de antes) y hay pantalla completa limpia con una cruz que aparece al mover el mouse.
+
+v3.26: nueva calidad "Alta + fondo animado" en la vista previa (el fondo se mueve suavemente).
+
+v3.27: el fondo animado se mueve más.
+
+v3.28: en Fondo (vista previa) se puede elegir entre círculos y líneas de color.
+
+v3.29: arreglada la letra en modo Líneas y el fondo animado se mueve más.
+
+v3.30: botón ⌫ en cada palabra para borrar solo su tiempo.
+
+v3.31: la lista de letra va mucho más fluida al marcar con espacio o moverse en la onda (no recalcula las líneas que no se ven).
+
+v3.32: al sincronizar, "Seguir la letra" ya no mueve la vista a otra parte cuando suena una zona con tiempos viejos lejos del cursor.
+
+v3.33: al marcar con espacio solo se actualizan las líneas que cambian (antes se reconstruía toda la lista): sin delay y sin saltos de la vista.
+
+v3.34: "Seguir la letra" vuelve a seguir lo que suena también al sincronizar (solo cede ~2 s después de marcar con espacio).
+
+v3.35: se quitó la detección de acordes por audio. Ahora los acordes se cargan desde un archivo (.txt con acordes sobre la letra o ChordPro) y se ubican según los tiempos de la letra.
+
+v3.36: los archivos de acordes sin letra (solo compases y secciones, con x2, Tono y Cejilla) se reparten según los tiempos de la letra del proyecto.
+v3.39: fondos nuevos (Orbes, Focos, Bandas, 10 temas más y "Mis colores"); tipografías, tamaño, grosor, interlineado y alineación (botón Aa); modo claro/oscuro, texto más grande, alto contraste y reducir movimiento; control remoto (ventana aparte o celular con código manual); atajos F9/F11/F12; ventana única; unir palabras, selección múltiple, revisión de dudosas e historial de versiones; calidad por defecto "Alta + fondo animado" (se recuerda la última).
+Control remoto con celular: sin servidor, por WebRTC; hay que copiar y pegar dos códigos. Funciona mejor con ambos en la misma Wi-Fi.
+v3.40: control remoto del celular: pide permiso de micrófono (no graba) para que la computadora sea visible en la red local, y avisa si no logra conectar.
+v3.41: control remoto: anterior/siguiente pasan de canción como en Spotify (anterior: al principio si pasaron 3 s, si no la canción anterior); volumen y cambio de audio (canción / solo voz / solo música) desde el control.
+v3.42: control remoto con QR: códigos de conexión mucho más cortos y QR en ambos lados; escaneo con la cámara donde el navegador lo permite (Chrome en Android).
+v3.43: control remoto con un solo escaneo: el celular deja su respuesta en un canal temporal de ntfy.sh (nombre aleatorio) y la computadora conecta sola. Se puede desactivar en la casilla de Control remoto.
+v3.44: control remoto: si se recarga la página del celular o de la computadora, el celular se reconecta solo (queda emparejado; botón «Olvidar celular»).
+v3.45: F11/F12 y teclas multimedia pasan de canción (como el control remoto); botón del reproductor arriba en la pantalla de inicio; fuentes propias (.ttf/.otf/.woff) en el botón Aa; portada por proyecto (🖼): junto a la letra y/o fondo con sus colores muy difuminado; control remoto rediseñado con portada, lista de canciones y buscador.
+v3.46: la portada ahora se ve como en Spicy Lyrics: portada grande a la izquierda con barra de tiempo, título y artista debajo (el artista se escribe en el botón 🖼).
+v3.47: con portada queda una sola barra de reproducción (bajo la portada, deslizable); fuentes: mensaje visible y varias a la vez; portada del control remoto en mayor calidad (520 px).
+v3.48: el fondo con colores de la portada también se anima con «Alta + fondo animado».
+v3.49: álbumes: etiqueta por proyecto; los proyectos del mismo álbum comparten portada y artista (se asigna en Proyectos o en el botón 🖼 de la vista previa).
+v3.50: fondo de portada: más difuminado y con manchas de color que vagan en cualquier dirección (con «Alta + fondo animado»).
+v3.51: arreglado el fondo animado de la portada (las manchas de color quedaban tapadas por la imagen base): ahora se ven y se mueven; colores más vivos y bordes más suaves.
+v3.52: fondo de portada con la forma a elegir (Círculos, Líneas, Orbes, Focos, Bandas) desde el botón 🖼; el fondo ocupa toda la pantalla (sin franjas arriba y abajo).
+v3.53: fondos con líneas (Líneas, Focos, Bandas) con color también en la esquina superior izquierda; botón ↻ en el control remoto para recargar la página sin perder la conexión (el celular se reconecta solo).
+v3.54: al salir del reproductor/vista previa queda abierto el proyecto que estaba en la vista previa (ya no vuelve al anterior); el audio vuelve a «Canción» y en pausa.
+
+v3.55: pantalla completa desde el celular: si el navegador la rechaza, el celu avisa y el próximo toque/tecla en la compu la activa.
+
+Manifest: la app instalada ahora abre en pantalla completa (desinstalá y reinstalá la app una vez para que Chrome lea el cambio).
+
+v3.56: la frase en reproduccion queda siempre en el centro vertical de la vista previa (se remide si cambia el tamano o carga una fuente).
+
+v3.57: aleatorio del reproductor tipo Spotify (cola mezclada: no se repite ninguna cancion hasta vaciarla o elegirla a mano).
+
+v3.58: cola de reproduccion editable (boton Cola en el reproductor y pestana Cola en el control remoto): subir, bajar, arrastrar, quitar, agregar a continuacion o al final, mezclar, rehacer.
+
+v3.59: artista por album: el primero que se escribe lo toman todas las canciones del album; si despues se cambia en una cancion, solo cambia en esa.
+
+v3.60: interruptor "Mostrar la fuente a color" (panel Aa) para fuentes con colores.
+
+v3.61: sin cursor de texto al hacer clic en la vista previa/control remoto; F7 (navegacion con cursor) bloqueado.
+
+v3.62: el boton Reproductor de un proyecto arranca desde ese proyecto; boton de reproducir transparente sobre la portada.
+
+v3.63: boton de reproducir transparente abajo al centro de la portada, siempre visible.
+
+v3.64: el boton "Reproductor" de la barra de la vista previa ahora es compacto.
+
+v3.65: corregido el boton gigante (id duplicado con el casillero Acordes) y el boton Quitar portada (id duplicado con el acorde siguiente).
+
+v3.66: pantalla de proyectos rediseñada (biblioteca con portadas, buscador, orden y agrupar por album, "seguir donde quedaste").
+
+v3.67: pantalla de sincronizacion rediseñada (modo Editar/Sincronizar, ajustes en menu, botones de herramientas, lineas como tarjetas con herramientas agrupadas en la linea activa, barra de progreso). Corregido: el boton Descargar .lrc no funcionaba (id repetido).
+
+v3.68: la palabra que suena se ve en verde con letra legible (en el rediseño quedaba con texto oscuro sobre fondo oscuro).
+
+
+NOVEDADES v3.72
+- Se quitó la sincronización con Google Drive.
+- El respaldo (Exportar / Importar respaldo) ahora incluye el audio y la portada de cada proyecto, y los artistas.
+  Los respaldos viejos (solo letra) se siguen pudiendo importar.
+- Tablet: botones más grandes, barra "Marcar palabra" abajo y vista previa adaptada.
+- La descarga del modelo de separación de voz se reanuda sola y usa menos memoria.
+v3.74: la separación avisa cuando sigue trabajando, la descarga del modelo se reintenta sola si se queda sin respuesta, y si la placa de video se cuelga pasa al procesador.
+v3.75: nueva opción para pasar la separación de voz de un dispositivo a otro (Exportar separación / Importar separación, archivo .lsep) y vista previa más liviana para tablets lentas (menos capas y menos trabajo por cuadro, mismo aspecto).
+v3.76: «Descargar karaoke completo»: elegís una carpeta y se guardan juntos el audio, la voz sola (.wav), la música sola (.wav) y la letra (.ttml). Sin selector de carpeta (celulares/tablets) baja un .zip con lo mismo.

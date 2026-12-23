@@ -739,6 +739,8 @@ main details.tp>summary{font-weight:700;margin-bottom:6px}
     <label class="mu">Idioma <input id="lang" type="text" value="es" style="width:54px"></label>
     <button id="dt" class="pri">Descargar .ttml</button>
     <button id="dlrc">Descargar .lrc</button>
+    <button id="dkf" title="Elegís una carpeta y se guardan juntos: el audio original, la voz sola (.wav), la música sola (.wav) y la letra (.ttml)">Descargar karaoke completo</button>
+    <button id="gmb" title="Una sala donde suena la música sola y a cada celular le aparece, de sorpresa, una parte de la letra para cantar">Modo juego</button>
     <button id="cp">Copiar .ttml</button>
     <label class="mu"><input id="par" type="checkbox" checked> Paréntesis en voces de fondo</label>
   </div>
@@ -1742,7 +1744,7 @@ const $=id=>document.getElementById(id),a=$('a');
 let L=[],P={l:0,w:0},sync=false,chips=[],lastOn=[],audioName='';
 const CAP=1.2,auto=()=>$('auto').checked,noEnd=()=>auto()||holdMode,nTok=l=>L[l].w.length+(noEnd()?0:1);
 const key=l=>l.w.map((x,i)=>(i?(x.j?'|':' '):'')+x.t).join(''),kt=l=>l.bg?'('+key(l)+')':key(l);
-const APP_VERSION='3.75',PK='lyricsync_projects';
+const APP_VERSION='3.77',PK='lyricsync_projects';
 let PR={cur:null,list:{}},lastSer='';
 let LS_BLOCKED=false;
 const savePR=()=>{if(LS_BLOCKED)return false;try{localStorage.setItem(PK,JSON.stringify(PR));return true}catch(e){return false}};
@@ -2858,6 +2860,59 @@ async function downloadStem(kind){
   note('Descargado: '+base);
 }
 
+
+/* ===== Descargar karaoke completo: audio + voz + música (.wav) + letra (.ttml) en una carpeta ===== */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+async function crc32(blob){let c=0xFFFFFFFF;const CH=4<<20;for(let o=0;o<blob.size;o+=CH){const u=new Uint8Array(await blob.slice(o,o+CH).arrayBuffer());for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8)}return(c^0xFFFFFFFF)>>>0}
+/* .zip sin compresión (los .wav y .mp3 no se comprimen casi nada); los nombres van en UTF-8 */
+async function zipStore(files,prefix){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate())&0xFFFF,tm=(d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1)&0xFFFF;
+  for(const f of files){
+    const nm=enc.encode((prefix?prefix+'/':'')+f.name),crc=await crc32(f.blob),sz=f.blob.size;
+    if(sz>=0xFFFFFFFF)throw new Error('«'+f.name+'» es demasiado grande para un .zip');
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,nm,f.blob);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,nm);off+=30+nm.length+sz;
+  }
+  let cl=0;cen.forEach(x=>cl+=x.byteLength);
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
+}
+let kfBusy=false;
+async function karaokeFull(){
+  if(kfBusy)return;
+  if(!audioBlob){note('Este proyecto no tiene audio cargado.');return}
+  if(!hasT()||!okExp())return;
+  /* la carpeta se pide primero, mientras el navegador todavía considera que fue un toque tuyo */
+  let dir=null;
+  if(window.showDirectoryPicker){try{dir=await window.showDirectoryPicker({mode:'readwrite'})}catch(e){if(e&&e.name==='AbortError')return;dir=null}}
+  kfBusy=true;const b=$('dkf');b.disabled=true;
+  try{
+    note('Preparando el karaoke… (si la voz todavía no está separada, se separa ahora)');
+    const st=await ensureStems(true);
+    if(!st||!st.vl){if(st)note('Canción muy larga: no se puede guardar la voz en calidad completa.');return}
+    const nm=base().replace(/[\\/:*?"<>|]+/g,' ').trim()||'karaoke',ext=(/\.[A-Za-z0-9]{2,5}$/.exec(audioName||'')||['.mp3'])[0];
+    const files=[
+      {name:nm+ext,blob:audioBlob},
+      {name:nm+' (solo voz).wav',blob:wavSt(st.vl,st.vr,44100,true)},
+      {name:nm+' (karaoke).wav',blob:wavSt(st.l,st.r,44100)},
+      {name:nm+'.ttml',blob:new Blob([toTTML(L,$('lang').value,$('par').checked)],{type:'application/ttml+xml'})}
+    ];
+    if(dir){
+      let sub=dir;try{sub=await dir.getDirectoryHandle(nm,{create:true})}catch(e){sub=dir}
+      for(const f of files){note('Guardando '+f.name+'…');const fh=await sub.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f.blob);await w.close()}
+      note('Karaoke guardado en la carpeta «'+(sub===dir?dir.name:dir.name+'/'+nm)+'»: audio, voz, música y letra.');
+    }else{
+      note('Armando el .zip…');
+      const z=await zipStore(files,nm),u=URL.createObjectURL(z),x=document.createElement('a');x.href=u;x.download=nm+' (karaoke completo).zip';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+      note('Descargado «'+nm+' (karaoke completo).zip» ('+(z.size/1048576).toFixed(0)+' MB) con audio, voz, música y letra. Descomprimilo para tenerlo en una carpeta.');
+    }
+  }catch(e){alert('No pude guardar el karaoke completo: '+(e&&e.message||e))}
+  finally{kfBusy=false;b.disabled=false}
+}
+$('dkf').onclick=karaokeFull;
+
 /* ===== Pasar la separación a otro dispositivo (archivo .lsep) ===== */
 async function stemsExport(){
   const id=PR.cur;if(!id||!audioBlob){note('Abrí un proyecto con audio.');return}
@@ -3952,7 +4007,7 @@ try{if('mediaSession' in navigator){
 
 /* ===== Ventana única: solo una pestaña a la vez (así dos pestañas no se pisan los proyectos) ===== */
 (function(){
-  if(/[#&?]remote\b/.test(location.hash+location.search)||!navigator.locks)return;
+  if(/[#&?](remote\b|game=)/.test(location.hash+location.search)||!navigator.locks)return;
   const ID='lyricsync-single';
   const ov=document.createElement('div');ov.id='sgl';ov.hidden=true;ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
   ov.innerHTML='<div class="sglb"><h2>Lyric Sync ya está abierta</h2><p id="sglm"></p><div class="row"><button class="pri" id="sglu">Usar esta ventana</button><button id="sglc">Cerrar esta pestaña</button></div></div>';
@@ -4217,6 +4272,7 @@ function apApply(o){
 
 /* ===== Control remoto: otra ventana (postMessage / BroadcastChannel) y celular (WebRTC, código a mano) ===== */
 const RMT_REMOTE=/[#&?]remote\b/.test(location.hash+location.search);
+const GM_GUEST=/[#&]game=[a-z0-9]/.test(location.hash);
 const rmt={wins:[],act:0,pc:null,dc:null,bc:null};
 /*QR*/
 const QR=(()=>{
@@ -4309,7 +4365,7 @@ function rmtListen(topic){
 let rmtES2=null;
 function rmtPairListen(){
   try{rmtES2&&rmtES2.close()}catch(e){}rmtES2=null;
-  const T=getMeta().rmpair;if(!T||!window.EventSource||RMT_REMOTE)return;
+  const T=getMeta().rmpair;if(!T||!window.EventSource||RMT_REMOTE||GM_GUEST)return;
   const es=new EventSource(RMT_RELAY+'/'+T+'a/sse');rmtES2=es;
   es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m&&m.event==='message'&&m.message)rmtPairOffer(m.message)};
 }
@@ -4419,7 +4475,7 @@ function rmtWire(dc,host){
 }
 function rmtPcClose(){try{rmt.dc&&rmt.dc.close()}catch(e){}try{rmt.pc&&rmt.pc.close()}catch(e){}rmt.pc=rmt.dc=null}
 /* --- lado computadora --- */
-if(!RMT_REMOTE){
+if(!RMT_REMOTE&&!GM_GUEST){
   rmt.bc=window.BroadcastChannel?new BroadcastChannel('lyricsync-remote'):null;
   if(rmt.bc)rmt.bc.onmessage=e=>rmtHostMsg(e.data);
   addEventListener('message',e=>{const d=e.data;if(d&&d.ls&&d.m&&rmt.wins.some(w=>w===e.source))rmtHostMsg(d.m)});
@@ -4668,5 +4724,263 @@ function psumUpd(){
   $('psl').textContent=lines+' de '+L.length+' líneas';$('psb').style.width=(tot?Math.round(dn/tot*100):0)+'%';
   $('psw').textContent=tot?dn+'/'+tot+' palabras con tiempo':'Todavía no hay letra';
 }
+
+/* ===== Modo juego: una sala donde suena la música sola (karaoke) y a cada celular le aparece, de sorpresa, una parte de la letra para cantar ===== */
+(function(){
+  const GG=/[#&]game=([a-z0-9]{8,40})/.exec(location.hash);
+  const rid=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>('0'+b.toString(16)).slice(-2)).join('');
+  const css=document.createElement('style');
+  css.textContent='#gmh,#gmg{position:fixed;inset:0;z-index:940;background:#0d0d10;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:auto;-webkit-user-select:none;user-select:none}'
+  +'#gmh[hidden],#gmg[hidden]{display:none}#gmh input,#gmg input{-webkit-user-select:text;user-select:text}'
+  +'.gmt{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:15px}.gmt button{background:#24242c;color:#fff;border:0;border-radius:99px;padding:.5em 1.1em;font-size:14px}'
+  +'.gmb{padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}'
+  +'.gmb label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#9a9aa5}.gmb select,.gmb input[type=text]{background:#1d1d24;color:#fff;border:1px solid #33333d;border-radius:8px;padding:.6em;font-size:15px}'
+  +'.gmq{display:flex;gap:14px;align-items:center;background:#16161c;border-radius:12px;padding:12px}.gmq svg{width:150px;height:150px;border-radius:6px;flex:none}'
+  +'.gmq small{color:#9a9aa5;display:block;margin-bottom:6px}.gmq input{width:100%;box-sizing:border-box;font-size:12px}'
+  +'.gmbtn{background:#3ddc84;color:#06210f;border:0;border-radius:12px;padding:.9em;font-size:16px;font-weight:600}.gmbtn.s{background:#24242c;color:#fff;font-weight:400;font-size:14px;padding:.6em 1.1em;border-radius:99px}'
+  +'.gmm{color:#ffb35c;font-size:14px;min-height:1.2em}.gmp{color:#3ddc84;font-size:14px}'
+  +'.gms{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:16px}'
+  +'.gmcv{width:min(34vh,260px);aspect-ratio:1;background:#24242c;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:64px;color:#55555e;overflow:hidden}.gmcv img{width:100%;height:100%;object-fit:cover}'
+  +'.gmti{font-size:clamp(24px,5vw,48px);font-weight:600}.gmsub{font-size:clamp(16px,2.6vw,26px);color:#9a9aa5;min-height:1.3em}.gmsub.o{color:#ffb35c}'
+  +'.gmcd{font-size:clamp(48px,12vw,140px);font-weight:600;color:#ffb35c;line-height:1;min-height:1em}'
+  +'.gmcn{position:absolute;right:14px;bottom:14px;background:#16161c;border-radius:10px;padding:8px;text-align:center;font-size:11px;color:#9a9aa5}.gmcn svg{width:84px;height:84px;display:block;margin-bottom:4px;border-radius:4px}'
+  +'.ggb{flex:1;display:flex;flex-direction:column;padding:8px 16px 20px;gap:12px;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}'
+  +'.ggt{font-size:14px;color:#9a9aa5;display:flex;justify-content:space-between;gap:8px}.ggt i{font-style:normal;color:#3ddc84}.ggt i.x{color:#ffb35c}'
+  +'.ggn{background:#16161c;border-radius:12px;padding:14px;font-size:18px;text-align:center;color:#9a9aa5}.ggn.me{background:#2a1a0e;color:#ffb35c}'
+  +'.ggn b{display:block;font-size:44px;line-height:1.1;font-weight:600}.ggn .gl{font-size:15px}'
+  +'.ggl{display:flex;flex-direction:column;gap:14px;text-align:center;padding:8px 0;font-size:clamp(20px,5.5vw,30px);font-weight:600;line-height:1.3}.ggl div{color:#55555e;transition:color .2s}.ggl div.cur{color:#fff}.ggl span{color:#6b6b75}.ggl div.cur span.dn{color:#fff}.ggl span.dn{color:#c9c9d0}.ggl span.on{color:#3ddc84}'
+  +'.ggj{display:flex;flex-direction:column;gap:12px;margin-top:20vh}.ggj input{background:#1d1d24;color:#fff;border:1px solid #33333d;border-radius:10px;padding:.8em;font-size:18px}'
+  +'.ggp{height:4px;background:#24242c;border-radius:2px}.ggp div{height:4px;background:#ffb35c;border-radius:2px;width:0}';
+  document.head.appendChild(css);
+  const h=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p.appendChild(e);return e};
+
+  function mkNet(topic,onmsg){
+    const me=rid(),seen=new Set();let bc=null,es=null;
+    const got=m=>{if(!m||typeof m!=='object'||m.f===me||!m.i||seen.has(m.i))return;seen.add(m.i);if(seen.size>500)seen.delete(seen.values().next().value);try{onmsg(m)}catch(e){console.error(e)}};
+    if(window.BroadcastChannel){bc=new BroadcastChannel('lsgame-'+topic);bc.onmessage=e=>got(e.data)}
+    if(window.EventSource){try{es=new EventSource(RMT_RELAY+'/'+topic+'/sse');es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m&&m.event==='message'&&m.message){try{got(JSON.parse(m.message))}catch(x){}}}}catch(e){}}
+    return{me,send(o){o.f=me;o.i=rid();try{bc&&bc.postMessage(o)}catch(e){}try{fetch(RMT_RELAY+'/'+topic,{method:'POST',body:JSON.stringify(o)}).catch(()=>{})}catch(e){}},close(){try{bc&&bc.close()}catch(e){}try{es&&es.close()}catch(e){}}};
+  }
+
+  /* ---------- anfitrión ---------- */
+  const FQ={a:[8,15],n:[15,35],e:[35,70]};
+  const gh={on:false,run:false,topic:'',net:null,pl:new Map(),turn:null,nextAt:0,cnt:{},lines:[],k:0,tm:0,el:null,wl:null,lastPl:''};
+  function gmLines(){
+    const out=[];
+    L.forEach(ln=>{
+      if(ln.bg||!ln.w||!ln.w.length||ln.w[0].s==null)return;
+      let p=ln.w[0].s;const w=ln.w.map(x=>{if(x.s!=null)p=x.s;return[x.t,Math.round(p*100)/100,x.j?1:0]});
+      const last=ln.w[ln.w.length-1];out.push({s:w[0][1],w,le:last.e!=null?last.e:null});
+    });
+    out.forEach((l,k)=>{const nx=out[k+1],ls=l.w[l.w.length-1][1];let e=l.le!=null?l.le:ls+1.5;if(nx)e=Math.min(e,nx.s);if(e<ls+.3)e=ls+.6;l.e=e});
+    return out;
+  }
+  function gmPick(pos){
+    const ls=gh.lines,a0=ls.findIndex(l=>l.s>=pos+5);if(a0<0)return null;
+    const want=10+Math.random()*12;let b=a0;
+    while(b+1<ls.length&&b-a0<5&&ls[b].e-ls[a0].s<want&&ls[b+1].s-ls[b].e<=4)b++;
+    return{a:a0,b};
+  }
+  function gmUI(){
+    const e=gh.el;if(!e)return;const n=gh.pl.size;
+    const t=n?'👥 '+n+(n===1?' jugador conectado':' jugadores conectados')+': '+[...gh.pl.values()].map(p=>p.name).join(', '):'Todavía no hay nadie conectado. Que escaneen el QR.';
+    if(t!==gh.lastPl){gh.lastPl=t;e.querySelector('#gmpl').textContent=t;e.querySelector('#gmn2').textContent=n?'👥 '+n:''}
+  }
+  function gmSt(extra){
+    const p=PR.cur&&PR.list[PR.cur];
+    return Object.assign({t:'st',title:(p&&p.name)||'',play:!a.paused,pos:a.currentTime,ht:Date.now(),dur:a.duration||0,run:gh.run},extra||{});
+  }
+  const gmTurnMsg=()=>gh.turn&&{t:'turn',k:gh.turn.k,wid:gh.turn.wid,who:gh.turn.who,s:gh.turn.s,e:gh.turn.e,L:gh.turn.L};
+  function gmNew(){
+    gh.topic='g'+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>('0'+b.toString(16)).slice(-2)).join('');
+    gh.net=mkNet(gh.topic,gmOn);
+    const link=/^https?:/.test(location.protocol)?location.href.split('#')[0]+'#game='+gh.topic:'';
+    gh.link=link;
+    try{const svg=link?QR.svg(link,300):'';gh.el.querySelector('#gmqr').innerHTML=svg;gh.el.querySelector('#gmqr2').innerHTML=svg}catch(e){}
+    gh.el.querySelector('#gmlk').value=link||'(abrí la app desde internet para tener enlace)';
+  }
+  function gmOn(m){
+    if(!gh.on)return;const n=gh.net;
+    if(m.t==='hi'||m.t==='hb'){
+      const known=gh.pl.has(m.f);gh.pl.set(m.f,{name:String(m.name||'Jugador').slice(0,24),last:Date.now()});
+      if(m.t==='hi'||!known){n.send({t:'welcome',to:m.f,st:gmSt(),turn:gmTurnMsg()||null})}
+      gmUI();
+    }else if(m.t==='ping'){n.send({t:'pong',to:m.f,t0:m.t0,ht:Date.now()})}
+    else if(m.t==='bye'){gh.pl.delete(m.f);gmUI()}
+  }
+  const gmPush=()=>{if(gh.on&&gh.net)gh.net.send(gmSt())};
+  function gmEndTurn(){
+    if(gh.turn){gh.net.send({t:'end',k:gh.turn.k});gh.turn=null}
+    const f=FQ[gh.el.querySelector('#gmfq').value]||FQ.n;gh.nextAt=a.currentTime+f[0]+Math.random()*(f[1]-f[0]);
+  }
+  function gmStartTurn(pos){
+    const ps=[...gh.pl.entries()];if(!ps.length)return;
+    const pk=gmPick(pos);if(!pk){gh.nextAt=Infinity;return}
+    const min=Math.min(...ps.map(([id])=>gh.cnt[id]||0)),pool=ps.filter(([id])=>(gh.cnt[id]||0)===min),[wid,pl]=pool[Math.floor(Math.random()*pool.length)];
+    gh.cnt[wid]=(gh.cnt[wid]||0)+1;
+    const ls=gh.lines,sel=ls.slice(pk.a,pk.b+1);
+    gh.turn={k:++gh.k,wid,who:pl.name,s:sel[0].s,e:sel[sel.length-1].e,L:sel.map(l=>l.w)};
+    gh.net.send(gmTurnMsg());
+  }
+  function gmTick(){
+    if(!gh.on||!gh.run)return;
+    const now=Date.now();let ch=false;
+    gh.pl.forEach((p,id)=>{if(now-p.last>60000){gh.pl.delete(id);ch=true}});if(ch)gmUI();
+    const pos=a.currentTime,e=gh.el,sub=e.querySelector('#gmsub'),cd=e.querySelector('#gmcd');
+    if(gh.turn){
+      if(pos>gh.turn.e+1.2||pos<gh.turn.s-15||!gh.pl.has(gh.turn.wid)&&pos<gh.turn.s-1)gmEndTurn();
+    }else if(!a.paused&&pos>=gh.nextAt&&gh.pl.size)gmStartTurn(pos);
+    let s1='',s2='',o=false;
+    if(!gh.pl.size){s1='Esperando jugadores…';s2='Escaneá el QR para unirte'}
+    else if(gh.turn){const d=Math.ceil(gh.turn.s-pos);if(d>0){s1='Ahora canta '+gh.turn.who;s2=String(d);o=true}else{s1='¡Está cantando '+gh.turn.who+'!';o=true}}
+    else if(gh.nextAt===Infinity){s1='Ya no quedan partes para cantar en esta canción'}
+    else s1='Preparate… en cualquier momento te toca';
+    if(sub.textContent!==s1)sub.textContent=s1;sub.classList.toggle('o',o);if(cd.textContent!==s2)cd.textContent=s2;
+  }
+  async function gmGo(){
+    const e=gh.el,id=e.querySelector('#gmsel').value,msg=e.querySelector('#gmmsg');
+    if(!id||!PR.list[id]){msg.textContent='Elegí una canción.';return}
+    msg.textContent='Cargando la canción…';e.querySelector('#gmgo').disabled=true;
+    try{
+      try{a.pause()}catch(x){}
+      if(PR.cur&&PR.list[PR.cur]&&PR.cur!==id)try{save()}catch(x){}
+      openProj(id,true);
+      for(let i=0;i<100&&!(audioBlob&&PR.cur===id&&a.getAttribute('src'));i++)await sleep(150);
+      if(!(audioBlob&&PR.cur===id)){msg.textContent='No pude cargar el audio de esa canción.';return}
+      if(audioMode!=='karaoke')await setAudioMode('karaoke');
+      if(audioMode!=='karaoke'){msg.textContent='No pude preparar la música sola de esta canción, así que no la reproduzco (sonaría la voz original). Probá separarla primero.';return}
+      gh.lines=gmLines();
+      if(gh.lines.length<2){msg.textContent='Esta canción no tiene letra con tiempos suficiente para jugar.';return}
+      try{a.currentTime=0}catch(x){}
+      gh.run=true;gh.turn=null;gh.cnt={};gh.nextAt=8;
+      const p=PR.list[id];e.querySelector('#gmti').textContent=p.name||'';
+      e.querySelector('#gms1').hidden=true;e.querySelector('#gms2').hidden=false;
+      try{const bl=await adbGet(coverKey(id));const cv=e.querySelector('#gmcv');cv.textContent='♪';if(bl){const im=new Image();im.alt='';im.src=URL.createObjectURL(bl);cv.textContent='';cv.appendChild(im)}}catch(x){}
+      e.querySelector('#gmmsg').textContent='';
+      await a.play().catch(()=>{});
+      gmPush();
+    }finally{e.querySelector('#gmgo').disabled=false}
+  }
+  function gmClose(){
+    if(!gh.on)return;
+    try{gh.net.send({t:'bye'});gh.net.close()}catch(e){}
+    clearInterval(gh.tm);gh.on=false;gh.run=false;gh.turn=null;gh.pl.clear();gh.net=null;
+    try{a.pause()}catch(e){}
+    try{gh.wl&&gh.wl.release()}catch(e){}gh.wl=null;
+    gh.el.hidden=true;document.body.style.overflow='';
+    if(audioMode!=='full')setAudioMode('full').catch(()=>{});
+  }
+  function gmOpen(){
+    if(gh.on)return;
+    if(!gh.el){
+      const e=gh.el=h('div');e.id='gmh';e.hidden=true;
+      e.innerHTML='<div class="gmt"><b>🎤 Modo juego</b><button id="gmx" type="button">Salir</button></div>'
+      +'<div id="gms1" class="gmb"><label>Canción<select id="gmsel"></select></label>'
+      +'<label>Cada cuánto aparece un turno<select id="gmfq"><option value="a">Seguido</option><option value="n" selected>Normal</option><option value="e">Espaciado</option></select></label>'
+      +'<div class="gmq"><div id="gmqr"></div><div style="flex:1;min-width:0"><small>Escaneá este QR con el celular para unirte, o mandá el enlace.</small><input id="gmlk" type="text" readonly aria-label="Enlace de la sala"><button id="gmcp" type="button" class="gmbtn s" style="margin-top:8px">Copiar enlace</button></div></div>'
+      +'<div id="gmpl" class="gmp"></div><div id="gmmsg" class="gmm" role="status"></div>'
+      +'<button id="gmgo" type="button" class="gmbtn">Empezar</button></div>'
+      +'<div id="gms2" class="gms" hidden><div class="gmcv" id="gmcv">♪</div><div class="gmti" id="gmti"></div><div class="gmsub" id="gmsub"></div><div class="gmcd" id="gmcd" aria-live="polite"></div>'
+      +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center"><button id="gmpp" type="button" class="gmbtn s">Pausa</button><button id="gmnow" type="button" class="gmbtn s">Sortear ahora</button><span id="gmn2" class="gmp"></span></div>'
+      +'<div class="gmcn"><div id="gmqr2"></div>Sala abierta</div></div>';
+      document.body.appendChild(e);
+      e.querySelector('#gmx').onclick=gmClose;
+      e.querySelector('#gmgo').onclick=gmGo;
+      e.querySelector('#gmcp').onclick=async()=>{try{await navigator.clipboard.writeText(gh.link);e.querySelector('#gmmsg').textContent='Enlace copiado.'}catch(x){e.querySelector('#gmlk').select()}};
+      e.querySelector('#gmpp').onclick=()=>{if(a.paused)a.play().catch(()=>{});else a.pause()};
+      e.querySelector('#gmnow').onclick=()=>{if(!gh.turn)gh.nextAt=0};
+      ['play','pause','seeked','ratechange'].forEach(ev=>a.addEventListener(ev,()=>{if(gh.on){const b=e.querySelector('#gmpp');if(b)b.textContent=a.paused?'Seguir':'Pausa';gmPush()}}));
+      a.addEventListener('ended',()=>{if(gh.on&&gh.run){gh.turn&&gh.net.send({t:'end',k:gh.turn.k});gh.turn=null;gh.nextAt=Infinity;e.querySelector('#gmsub').textContent='Terminó la canción';e.querySelector('#gmcd').textContent='';gmPush()}});
+    }
+    const e=gh.el,ids=Object.keys(PR.list).filter(id=>{const p=PR.list[id];return p&&Array.isArray(p.L)&&(p.stm||0)>=1&&p.L.some(l=>l.w&&l.w.some(x=>x.s!=null))});
+    ids.sort((x,y)=>PR.list[y].upd-PR.list[x].upd);
+    const sel=e.querySelector('#gmsel');sel.innerHTML=ids.map(id=>'<option value="'+id+'"'+(id===PR.cur?' selected':'')+'>'+X(PR.list[id].name||'Sin nombre')+'</option>').join('');
+    e.querySelector('#gmmsg').textContent=ids.length?'':'Hace falta al menos una canción con audio, letra con tiempos y la voz separada de la música (separala acá, o importá la separación hecha en la computadora).';
+    e.querySelector('#gmgo').hidden=!ids.length;
+    e.querySelector('#gms1').hidden=false;e.querySelector('#gms2').hidden=true;
+    gh.on=true;gh.run=false;gh.pl.clear();gh.lastPl='';e.hidden=false;document.body.style.overflow='hidden';
+    gmNew();gmUI();
+    gh.tm=setInterval(()=>{gmTick();if(gh.run&&++gh.hb%32===0)gmPush()},250);gh.hb=0;
+    try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{gh.wl=w}).catch(()=>{})}catch(x){}
+  }
+  const gb=$('gmb');if(gb)gb.onclick=gmOpen;
+  window.__gm=gh;
+
+  /* ---------- celular (jugador) ---------- */
+  if(!GG)return;
+  LS_BLOCKED=true;try{a.pause()}catch(e){}
+  const topic=GG[1],g={me:'',net:null,off:0,rtt:1e9,st:null,stAt:0,turn:null,name:'',joined:false,welcomed:false,lastMsg:0,built:null,cache:{}};
+  try{g.name=localStorage.getItem('lsgame_name')||''}catch(e){}
+  const pk=$('pk');if(pk)pk.hidden=true;
+  const el=h('div');el.id='gmg';document.body.appendChild(el);document.body.style.overflow='hidden';
+  el.innerHTML='<div class="ggb ggj" id="ggj"><div style="font-size:26px;font-weight:600">🎤 Modo juego</div><div style="color:#9a9aa5">Escribí tu nombre para entrar a la sala.</div><input id="ggnm" type="text" maxlength="24" placeholder="Tu nombre" aria-label="Tu nombre"><button id="ggin" class="gmbtn" type="button">Entrar</button></div>'
+   +'<div class="ggb" id="ggr" hidden><div class="ggt"><span id="ggs">—</span><i id="ggc">conectando…</i></div><div class="ggn" id="ggn"></div><div class="ggl" id="ggl"></div><div class="ggp" id="ggp" hidden><div></div></div></div>';
+  const q=id=>el.querySelector('#'+id);q('ggnm').value=g.name;
+  const hostNow=()=>Date.now()+g.off;
+  const gpos=()=>{const s=g.st;if(!s)return 0;return s.play?s.pos+(hostNow()-s.ht)/1000:s.pos};
+  function onG(m){
+    g.lastMsg=Date.now();
+    if(m.t==='welcome'&&m.to===g.me){g.welcomed=true;g.st=m.st;g.turn=m.turn||null;g.built=-1}
+    else if(m.t==='st'){g.st=m}
+    else if(m.t==='turn'){g.turn=m;g.built=-1;try{navigator.vibrate&&m.wid===g.me&&navigator.vibrate([200,100,200])}catch(e){}}
+    else if(m.t==='end'){if(g.turn&&g.turn.k===m.k){g.turn=null;g.built=-1}}
+    else if(m.t==='bye'){g.st=null;g.turn=null;g.built=-1;g.closed=true}
+    else if(m.t==='pong'&&m.to===g.me){const now=Date.now(),rtt=now-m.t0;if(rtt>=0&&rtt<g.rtt){g.rtt=rtt;g.off=m.ht+rtt/2-now}}
+  }
+  function join(){
+    const nm=q('ggnm').value.trim().slice(0,24)||'Jugador';g.name=nm;try{localStorage.setItem('lsgame_name',nm)}catch(e){}
+    q('ggj').hidden=true;q('ggr').hidden=false;
+    g.net=mkNet(topic,onG);g.me=g.net.me;g.joined=true;
+    const hi=()=>g.net.send({t:'hi',name:g.name});hi();
+    let n=0;const pg=()=>{g.net.send({t:'ping',t0:Date.now()});if(++n<4)setTimeout(pg,500)};setTimeout(pg,300);
+    setInterval(()=>{if(!g.welcomed&&!g.closed)hi()},5000);
+    setInterval(()=>g.net.send({t:'hb',name:g.name}),20000);
+    addEventListener('pagehide',()=>{try{g.net.send({t:'bye'})}catch(e){}});
+    requestAnimationFrame(draw);setInterval(draw,120);
+  }
+  q('ggin').onclick=join;q('ggnm').onkeydown=e=>{if(e.key==='Enter')join()};
+  const set=(k,fn)=>{const v=fn();if(g.cache[k]!==v){g.cache[k]=v;return true}return false};
+  function build(){
+    const t=g.turn,box=q('ggl');box.innerHTML='';g.built=t?t.k:null;g.cache={};
+    if(!t||t.wid!==g.me)return;
+    g.ws=[];g.ls=[];
+    t.L.forEach((ln,i)=>{const d=h('div','',box);const ws=[];ln.forEach((w,k)=>{if(k&&!w[2])d.appendChild(document.createTextNode(' '));const s=h('span','',d);s.textContent=w[0];ws.push(s)});g.ls.push(d);g.ws.push(ws)});
+  }
+  function draw(){
+    requestAnimationFrame(draw);
+    const st=g.st,t=g.turn,pos=gpos(),me=t&&t.wid===g.me;
+    const idle=Date.now()-g.lastMsg;
+    const c=g.closed?'sala cerrada':!st?'esperando al anfitrión…':idle>40000?'reconectando…':'en vivo';
+    if(set('c',()=>c)){q('ggc').textContent=c;q('ggc').className=c==='en vivo'?'':'x'}
+    if(set('s',()=>st?st.title:''))q('ggs').textContent=st&&st.title?'♪ '+st.title:'Esperando la canción…';
+    if(g.built!==(t?t.k:null))build();
+    const n=q('ggn');let big='',lab='',cls='ggn';
+    if(g.closed){lab='La sala se cerró.'}
+    else if(!st||!st.run){lab='Esperando que empiece la canción…'}
+    else if(!t){lab='Preparate… en cualquier momento te toca cantar'}
+    else{
+      const d=Math.ceil(t.s-pos);
+      if(me){cls='ggn me';if(d>0){lab='Ahora cantás vos';big=String(d)}else lab='¡Cantá!'}
+      else{if(d>0){lab='Ahora canta '+t.who;big=String(d)}else lab='Está cantando '+t.who}
+    }
+    if(set('n',()=>cls+'|'+big+'|'+lab)){n.className=cls;n.innerHTML='';if(big){const b=h('b','',n);b.textContent=big}const l=h('span','gl',n);l.textContent=lab}
+    const pp=q('ggp');
+    if(me&&g.ws){
+      if(pp.hidden)pp.hidden=false;
+      const ls=t.L;let cur=-1;
+      for(let i=0;i<ls.length;i++){const s0=ls[i][0][1],nx=ls[i+1]?ls[i+1][0][1]:t.e+.4;if(pos>=s0-.2&&pos<nx)cur=i}
+      ls.forEach((ln,i)=>{
+        if(set('l'+i,()=>i===cur?1:0))g.ls[i].className=i===cur?'cur':'';
+        ln.forEach((w,k)=>{
+          const nx=ln[k+1],on=pos>=w[1]&&(nx?pos<nx[1]:i===cur),dn=pos>=w[1];
+          const v=on?'on':dn?'dn':'';if(set('w'+i+'_'+k,()=>v))g.ws[i][k].className=v;
+        });
+      });
+      const f=Math.max(0,Math.min(1,(pos-t.s)/Math.max(.1,t.e-t.s)));
+      if(set('p',()=>Math.round(f*200)))pp.firstChild.style.width=(f*100)+'%';
+    }else if(!pp.hidden)pp.hidden=true;
+  }
+  window.__gg=g;
+})();
 </script>
 </body></html>
