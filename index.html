@@ -181,7 +181,24 @@ textarea{width:100%;min-height:150px;margin-top:12px;background:var(--bg);border
 @media (hover:none){.pcd{opacity:.8}}
 .pkhero .pcd{top:12px;right:12px;opacity:.8}
 .pkfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px;padding-top:18px;border-top:1px solid var(--ln)}
-@media (max-width:560px){#pk{padding:4vh 14px 30px}.pkgrid{grid-template-columns:repeat(2,1fr);gap:12px}.pkhero{flex-direction:column}.pkhero .pcv{width:96px}.pkhero .nm{font-size:21px}.pkin h1{font-size:28px}}
+@media (max-width:560px){#pk{padding:4vh 14px 30px}.pkhero{flex-direction:column}.pkhero .nm{font-size:21px}.pkin h1{font-size:28px}}
+.pkbt{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:560px){
+.pkbt{width:100%}.pkbt button{flex:1;padding:.7em .5em}
+.pkgrid{grid-template-columns:1fr;gap:0}
+.pkgrid .pc{background:none;border-width:0 0 1px 0;border-radius:0}
+.pkgrid .pc:hover,.pkgrid .pc:focus-within{transform:none;box-shadow:none}
+.pkgrid .pco{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:center;padding:8px 46px 8px 4px;min-height:56px;border-radius:10px}
+.pkgrid .pcv{grid-row:1/span 3;grid-column:1;width:52px;margin:0;border-radius:8px;box-shadow:none}
+.pkgrid .pcv b{font-size:22px}.pkgrid .pcv .pcp{height:3px}
+.pkgrid .pco .nm,.pkgrid .pco .ar,.pkgrid .pco .m2{grid-column:2}
+.pkgrid .pco .nm{font-size:15px}.pkgrid .pco .ar{min-height:0;font-size:12.5px}.pkgrid .pco .ar:empty{display:none}
+.pkgrid .pco .chs{display:none}
+.pkgrid .pcd{top:50%;right:4px;transform:translateY(-50%);width:36px;height:36px;opacity:.7;background:transparent;color:var(--mu)}
+.pknew{gap:6px;padding:8px 10px;margin:0 0 10px;border-radius:12px}.pknew input{flex:1 1 140px;min-width:0}.pknew button{padding:.5em .9em}.pktool{margin:0 0 6px}.pkh{margin-bottom:10px}
+.pkhero{padding:10px;margin-bottom:14px}.pkhero .pco{gap:12px}.pkhero .pcv{width:72px}.pkhero .m2,.pkhero .chs{display:none}
+}
+
 .rem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--on);border-radius:12px;padding:10px 14px;margin:12px 0}
 .ln.splitting .w{cursor:crosshair;box-shadow:0 0 0 2px var(--ac)}
 .ln.splitting .w input{pointer-events:none}
@@ -740,7 +757,6 @@ main details.tp>summary{font-weight:700;margin-bottom:6px}
     <button id="dt" class="pri">Descargar .ttml</button>
     <button id="dlrc">Descargar .lrc</button>
     <button id="dkf" title="Elegís una carpeta y se guardan juntos: el audio original, la voz sola (.wav), la música sola (.wav) y la letra (.ttml)">Descargar karaoke completo</button>
-    <button id="gmb" title="Una sala donde suena la música sola y a cada celular le aparece, de sorpresa, una parte de la letra para cantar">Modo juego</button>
     <button id="cp">Copiar .ttml</button>
     <label class="mu"><input id="par" type="checkbox" checked> Paréntesis en voces de fondo</label>
   </div>
@@ -778,7 +794,7 @@ main details.tp>summary{font-weight:700;margin-bottom:6px}
 </div>
 <div id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
   <div class="pkin">
-    <div class="pkh"><div><h1 id="pkt">Lyric Sync <span class="mu ver" style="font:14px system-ui"></span></h1><p class="mu" style="margin:0">Tu biblioteca de letras sincronizadas</p></div><button id="pkkj" class="pri">🎤 Reproductor karaoke</button></div>
+    <div class="pkh"><div><h1 id="pkt">Lyric Sync <span class="mu ver" style="font:14px system-ui"></span></h1><p class="mu" style="margin:0">Tu biblioteca de letras sincronizadas</p></div><div class="pkbt"><button id="pkkj" class="pri">🎤 Reproductor karaoke</button><button id="pkgm" title="Una sala donde suena la música sola y a cada celular le aparece, de sorpresa, una parte de la letra para cantar">🎮 Modo juego</button></div></div>
     <div id="pkr" class="rem" hidden></div>
     <div class="pknew"><b>＋ Nueva canción</b><input id="pkn" type="text" maxlength="80" placeholder="Nombre de la canción nueva" aria-label="Nombre del proyecto nuevo"><button id="pkc" class="pri">Crear proyecto</button></div>
     <div class="pktool"><input id="pks" type="search" placeholder="Buscar por canción, artista o álbum" aria-label="Buscar proyectos"><select id="pko" aria-label="Ordenar"><option value="rec">Más recientes</option><option value="nom">Nombre (A–Z)</option><option value="alb">Agrupar por álbum</option><option value="sync">Más completos primero</option></select></div>
@@ -1744,7 +1760,7 @@ const $=id=>document.getElementById(id),a=$('a');
 let L=[],P={l:0,w:0},sync=false,chips=[],lastOn=[],audioName='';
 const CAP=1.2,auto=()=>$('auto').checked,noEnd=()=>auto()||holdMode,nTok=l=>L[l].w.length+(noEnd()?0:1);
 const key=l=>l.w.map((x,i)=>(i?(x.j?'|':' '):'')+x.t).join(''),kt=l=>l.bg?'('+key(l)+')':key(l);
-const APP_VERSION='3.77',PK='lyricsync_projects';
+const APP_VERSION='3.78',PK='lyricsync_projects';
 let PR={cur:null,list:{}},lastSer='';
 let LS_BLOCKED=false;
 const savePR=()=>{if(LS_BLOCKED)return false;try{localStorage.setItem(PK,JSON.stringify(PR));return true}catch(e){return false}};
@@ -4869,6 +4885,7 @@ function psumUpd(){
     try{gh.wl&&gh.wl.release()}catch(e){}gh.wl=null;
     gh.el.hidden=true;document.body.style.overflow='';
     if(audioMode!=='full')setAudioMode('full').catch(()=>{});
+    try{openPicker(false)}catch(e){}
   }
   function gmOpen(){
     if(gh.on)return;
@@ -4903,7 +4920,7 @@ function psumUpd(){
     gh.tm=setInterval(()=>{gmTick();if(gh.run&&++gh.hb%32===0)gmPush()},250);gh.hb=0;
     try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{gh.wl=w}).catch(()=>{})}catch(x){}
   }
-  const gb=$('gmb');if(gb)gb.onclick=gmOpen;
+  window.__gmOpen=gmOpen;const gb=$('pkgm');if(gb)gb.onclick=()=>{closePicker();gmOpen()};
   window.__gm=gh;
 
   /* ---------- celular (jugador) ---------- */

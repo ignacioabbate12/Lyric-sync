@@ -1,7 +1,9 @@
-Lyric Sync v3.77
+Lyric Sync v3.78
 ===========================================
 
-Novedad v3.77: MODO JUEGO (Exportar y herramientas > Modo juego)
+Novedad v3.78: el botón Modo juego está en el menú de inicio y, en el celular, la lista de canciones es compacta (filas en vez de cuadrados).
+
+Modo juego (v3.77), desde el menú de inicio:
  - La app del anfitrión (conectada a la tele por HDMI) reproduce la canción solo en karaoke (sin voz original) y muestra solo el título.
  - Los celulares entran escaneando el QR o con el enlace. Cada tanto, de sorpresa, a uno le aparece una parte de la letra con cuenta regresiva.
  - Hace falta una canción con letra con tiempos y la voz separada de la música.
