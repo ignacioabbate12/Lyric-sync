@@ -1,7 +1,9 @@
-Lyric Sync v3.79
+Lyric Sync v3.80
 ===========================================
 
-Novedad v3.79: ESTUDIO DE KARAOKE incrustado. En una canción con audio, botón «Grabar en el estudio» (junto a «Descargar karaoke completo»): se abre el Estudio Karaoke con la música sola y la letra con tiempos ya cargadas; grabás tu voz y exportás tu versión (WAV; el MP3 necesita internet). Para usar el micrófono, abrí la app desde la dirección de GitHub Pages.
+Novedad v3.80: el Estudio Karaoke incrustado ahora es la versión nueva, con modo celular.
+
+Antes, v3.79: ESTUDIO DE KARAOKE incrustado. En una canción con audio, botón «Grabar en el estudio» (junto a «Descargar karaoke completo»): se abre el Estudio Karaoke con la música sola y la letra con tiempos ya cargadas; grabás tu voz y exportás tu versión (WAV; el MP3 necesita internet). Para usar el micrófono, abrí la app desde la dirección de GitHub Pages.
 
 Antes, v3.78: el botón Modo juego está en el menú de inicio y, en el celular, la lista de canciones es compacta (filas en vez de cuadrados).
 
