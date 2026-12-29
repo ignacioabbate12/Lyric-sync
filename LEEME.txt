@@ -1,7 +1,9 @@
-Lyric Sync v3.78
+Lyric Sync v3.79
 ===========================================
 
-Novedad v3.78: el botón Modo juego está en el menú de inicio y, en el celular, la lista de canciones es compacta (filas en vez de cuadrados).
+Novedad v3.79: ESTUDIO DE KARAOKE incrustado. En una canción con audio, botón «Grabar en el estudio» (junto a «Descargar karaoke completo»): se abre el Estudio Karaoke con la música sola y la letra con tiempos ya cargadas; grabás tu voz y exportás tu versión (WAV; el MP3 necesita internet). Para usar el micrófono, abrí la app desde la dirección de GitHub Pages.
+
+Antes, v3.78: el botón Modo juego está en el menú de inicio y, en el celular, la lista de canciones es compacta (filas en vez de cuadrados).
 
 Modo juego (v3.77), desde el menú de inicio:
  - La app del anfitrión (conectada a la tele por HDMI) reproduce la canción solo en karaoke (sin voz original) y muestra solo el título.
